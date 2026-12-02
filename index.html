@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboLatino Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre, de patio de recreo, para niños de 6 a 12 años
+   IDEA: un tablero de juego de robótica: islas por grado, fichas que se arrastran
+   PICTURE: mascota robot "Robi" en el inicio; tableros de juego como protagonistas
+   COLOUR and TYPE: azul cobalto dominante, amarillo sol de apoyo, coral de acento; Baloo 2 + Nunito
+   LAYOUT: una columna centrada, tarjetas grandes y tocables, se apila en celular */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef4ff,#0d1430);--card:light-dark(#ffffff,#18224a);--ink:light-dark(#16204a,#eef2ff);--mut:light-dark(#55608a,#aab4dd);
+--blue:#2f5bff;--blue2:light-dark(#dfe7ff,#26336b);--sun:#ffc83d;--coral:#ff5d5d;--teal:#13b6a2;--violet:#8a5cff;--line:light-dark(#d5def5,#2c3970)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,5vw,40px)}h3{font-size:22px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+img{max-width:100%;display:block}
+#top{display:none;position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:8px max(4vw,12px);align-items:center;gap:12px;flex-wrap:wrap}
+#top.on{display:flex}
+#top .who{display:flex;align-items:center;gap:10px;flex:1;font-weight:800}
+#top small{font-weight:600;opacity:.85}
+.pill{background:var(--sun);color:#3a2a00;border-radius:99px;padding:6px 14px;font-weight:800;white-space:nowrap}
+.ghost{border:2px solid rgba(255,255,255,.6);border-radius:12px;padding:4px 12px;font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 60px}
+.hero{min-height:calc(100vh - 80px);display:grid;place-items:center;text-align:center;align-content:center;gap:14px;
+ background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--sun) 45%,transparent),transparent 42%)}
+.hero h1{font-size:clamp(44px,9vw,84px);color:var(--blue)}
+.hero .sub{font-weight:800;color:var(--mut);margin:0;font-size:20px}
+.logo{width:120px;height:120px;border:3px dashed var(--line);border-radius:24px;display:grid;place-items:center;font-size:13px;color:var(--mut);padding:8px}
+.big{background:var(--coral);color:#fff;font:800 26px "Baloo 2",sans-serif;padding:10px 46px;border-radius:20px;box-shadow:0 6px 0 #c23c3c}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c23c3c}
+.mascot{width:min(260px,60vw);animation:float 3s ease-in-out infinite}
+.mascot .arm{transform-origin:150px 150px;animation:wave 1.6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes wave{50%{transform:rotate(-22deg)}}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+.tile{background:var(--card);border-radius:22px;padding:18px;text-align:center;box-shadow:0 5px 0 var(--line);font-weight:800;transition:transform .15s}
+.tile:hover{transform:translateY(-4px)}
+.grp{font:800 40px "Baloo 2",sans-serif;color:#fff;border-radius:22px;padding:22px 10px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.av{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;color:#fff;font:800 28px "Baloo 2",sans-serif;overflow:hidden}
+.av.s{width:38px;height:38px;font-size:16px;margin:0;border:2px solid #fff;flex:none}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{background:var(--card);border-radius:14px;padding:6px 16px;font-weight:800;border:2px solid var(--line)}
+.tab[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.robot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:center;background:var(--card);border-radius:28px;padding:20px;margin-bottom:26px}
+.robot img{border-radius:18px;background:#fff;max-height:260px;object-fit:contain;width:100%}
+.robot p{margin:.4em 0 0;color:var(--mut)}
+.sec{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:18px;border-radius:22px;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18);position:relative;min-height:150px}
+.sec svg{width:42px;height:42px}
+.sec b{font:800 22px/1.1 "Baloo 2",sans-serif}
+.sec span{font-size:15px;opacity:.92}
+.sec .ok{position:absolute;top:12px;right:12px;background:#fff;color:#1c7a3a;border-radius:99px;padding:0 10px;font-size:13px;font-weight:800}
+.label{font:800 15px Nunito;color:var(--mut);margin:26px 0 10px}
+.rank{background:var(--card);border-radius:22px;padding:16px 18px;margin-top:26px}
+.rank ol{margin:8px 0 0;padding-left:24px}.rank li{padding:3px 0}.rank li.me{font-weight:800;color:var(--blue)}
+.badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.badge{border-radius:14px;padding:6px 12px;font-weight:800;font-size:14px;background:var(--blue2);opacity:.45}
+.badge.on{opacity:1;background:var(--sun);color:#3a2a00}
+.act{background:var(--card);border-radius:28px;padding:clamp(16px,3vw,30px)}
+.back{font-weight:800;color:var(--blue);margin-bottom:6px}
+.slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;min-height:300px}
+.slide p{font-size:19px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
+.btn{background:var(--blue);color:#fff;border-radius:14px;padding:6px 20px;font-weight:800;box-shadow:0 4px 0 #1d3cc0}
+.btn.alt{background:var(--blue2);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--blue)}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{background:var(--blue2);border-radius:16px;padding:10px 16px;text-align:left;font-weight:700;border:3px solid transparent}
+.opt.good{background:#c9f5d8;color:#0f5a2a;border-color:#2bb35a}.opt.bad{background:#ffd9d9;color:#8a1c1c;border-color:var(--coral)}
+.flip{perspective:900px;min-height:190px;padding:0}
+.flip .in{position:relative;width:100%;height:100%;min-height:190px;transition:transform .6s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;display:grid;place-items:center;padding:16px;text-align:center}
+.flip .f{background:var(--violet);color:#fff;font:800 24px "Baloo 2",sans-serif}
+.flip .b{background:var(--sun);color:#3a2a00;transform:rotateY(180deg);font-weight:700;font-size:16px}
+.sens{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.sens img{background:#fff;border-radius:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--blue2);border-radius:12px;padding:4px 12px;font-weight:800;font-size:15px;border:2px solid transparent}
+.chip.seen{border-color:var(--teal)}.chip[aria-pressed=true]{background:var(--teal);color:#fff}
+.info{background:var(--bg);border-radius:20px;padding:18px}
+.info .where{font-weight:800;color:var(--teal)}
+.blk{display:inline-block;color:#fff;font-weight:800;border-radius:10px;padding:6px 14px;margin:4px 0;font-size:15px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.ev{background:#ffbf00;color:#3a2a00}.lk{background:#9966ff}.mo{background:#4c97ff}.se{background:#20a8c9}.co{background:#ff9f1a}
+.inner{margin-left:22px;border-left:6px solid #ff9f1a;padding-left:8px}
+.steps{counter-reset:s;display:grid;gap:12px;margin-top:16px}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;background:var(--bg);border-radius:18px;padding:12px;border:3px solid transparent}
+.step::before{counter-increment:s;content:counter(s);width:46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 22px "Baloo 2"}
+.step.done{border-color:var(--teal)}.step.done::before{background:var(--teal)}
+.step p{margin:2px 0}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:14px}
+.board{position:relative;aspect-ratio:1;background:#bfe8a9;border-radius:18px;display:grid;overflow:hidden;border:4px solid #6cb84f}
+.cell{border:1px dashed rgba(40,90,30,.25)}
+.wall{background:#8a6a4a;border-radius:8px;margin:8%;box-shadow:inset 0 -6px 0 #5f4630}
+.goal,.bot{position:absolute;display:grid;place-items:center}
+.bot{transition:left .4s,top .4s,transform .4s;z-index:2}
+.bot.bump{animation:bump .4s}
+@keyframes bump{25%{translate:6px 0}75%{translate:-6px 0}}
+.prog{display:flex;flex-wrap:wrap;gap:6px;min-height:58px;background:var(--bg);border-radius:16px;padding:8px;margin:10px 0;align-content:flex-start}
+.prog .blk{cursor:pointer}.prog .blk.now{outline:3px solid var(--coral)}
+.msg{font-weight:800;min-height:28px}
+.led{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;background:#0d1020;padding:10px;border-radius:16px}
+.led button{min-height:0;aspect-ratio:1;border-radius:4px;background:#252a45;padding:0}
+.led button.on{background:#43d5ff;box-shadow:0 0 8px #43d5ff}
+.led.small{pointer-events:none;max-width:260px}
+.track{position:relative;height:150px;background:linear-gradient(#cfe0ff,#cfe0ff 70%,#9aa7c7 70%);border-radius:18px;overflow:hidden;margin-top:12px}
+.track .wallr{position:absolute;right:0;top:0;bottom:0;width:22px;background:repeating-linear-gradient(#c0583a 0 18px,#e7d8c8 18px 21px)}
+.track .car{position:absolute;bottom:26%;width:90px;transition:none}
+.ruler{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:0 26px 0 4px}
+input[type=range]{width:100%;accent-color:var(--coral);min-height:44px}
+.ev-card{background:linear-gradient(135deg,#0b7a3b,#13b66a);color:#fff;border-radius:26px;padding:20px 22px;text-align:left;display:grid;gap:12px;width:min(100%,640px);box-shadow:0 8px 0 #075a2b;position:relative;overflow:hidden}
+.ev-card::after{content:"";position:absolute;inset:auto -30px -60px auto;width:180px;height:180px;border-radius:50%;border:10px solid rgba(255,255,255,.18)}
+.ev-card .tag{background:var(--sun);color:#3a2a00;border-radius:99px;padding:2px 12px;font-weight:800;font-size:14px;justify-self:start}
+.ev-card h3{font-size:clamp(24px,4vw,32px)}
+.ev-card .when{font-weight:800;font-size:18px}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cd div{background:rgba(255,255,255,.18);border-radius:14px;padding:8px 4px;text-align:center;font:800 30px/1 "Baloo 2",sans-serif}
+.cd small{display:block;font:700 13px Nunito;margin-top:4px}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.days div{background:var(--bg);border-radius:14px;padding:10px 6px;text-align:center;font-weight:800;border:3px solid #13b66a}
+.days b{display:block;font:800 28px/1 "Baloo 2",sans-serif;color:#0b7a3b}
+.evrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;margin-top:16px}
+.evrow ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:700px){.evrow{grid-template-columns:minmax(0,1fr)}.cd div{font-size:24px}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:16px;font-weight:800;transition:transform .3s,opacity .3s;z-index:9;max-width:90vw;text-align:center;opacity:0;pointer-events:none}
+#toast.on{transform:translate(-50%,0);opacity:1}
+.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:8;animation:fall 1.7s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(max-width:700px){.robot,.slide,.sens,.game{grid-template-columns:minmax(0,1fr)}.led{gap:2px;padding:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="app"><p>Cargando RoboLatino Games…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app'), top=$('#top');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ===== Alumnos de ejemplo: se reemplazan por la lista real ===== */
+const ALUMNOS=[
+['1ºA','Sofía Martínez'],['1ºA','Mateo López'],['1ºA','Valentina Cruz'],['1ºA','Santiago Ruiz'],
+['1ºB','Emiliano Torres'],['1ºB','Regina Flores'],['1ºB','Diego Ramos'],
+['2ºA','Camila Herrera'],['2ºA','Leonardo Díaz'],['2ºA','Ximena Castro'],
+['3ºA','Isabella Vargas'],['3ºA','Sebastián Morales'],['3ºA','Renata Ortiz'],
+['4ºA','Daniel Mendoza'],['4ºA','Mariana Rojas'],['4ºA','Andrés Jiménez'],
+['5ºA','Fernanda Gómez'],['5ºA','Nicolás Silva'],['5ºA','Paula Navarro'],
+['6ºA','Alejandro Reyes'],['6ºA','Lucía Romero'],['6ºA','Gabriel Medina']
+].map(([g,n],i)=>({id:'a'+i,g,n,foto:''}));
+const GRUPOS=[...new Set(ALUMNOS.map(a=>a.g))];
+const GCOL=['#ff5d5d','#ff9f1a','#13b6a2','#2f5bff','#8a5cff','#e0457b'];
+const gcol=g=>GCOL[(parseInt(g)-1)%6];
+const AVC=['#2f5bff','#13b6a2','#ff5d5d','#8a5cff','#ff9f1a','#e0457b'];
+const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const avatar=(a,cls='')=>a.foto?`<div class="av ${cls}"><img src="${esc(a.foto)}" alt=""></div>`:`<div class="av ${cls}" style="background:${AVC[parseInt(a.id.slice(1))%6]}">${esc(ini(a.n))}</div>`;
+
+/* ===== Puntos ===== */
+let store={};try{store=JSON.parse(localStorage.getItem('rlg')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('rlg',JSON.stringify(store))}catch(e){}};
+let cur=null, robot='codey';
+const rec=a=>store[a.id]||{pts:0,done:{}};
+const me=()=>store[cur.id]||(store[cur.id]={pts:0,done:{}});
+const done=k=>!!me().done[k];
+function award(k,p){const m=me();if(m.done[k]){toast('¡Muy bien! Ya tenías estos puntos, sigue practicando.');return}
+ m.done[k]=1;m.pts+=p;save();bar();toast('¡+'+p+' puntos!');confetti()}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(let i=0;i<40;i++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=['#ffc83d','#ff5d5d','#2f5bff','#13b6a2','#8a5cff'][i%5];c.style.animationDelay=Math.random()*.5+'s';document.body.append(c);setTimeout(()=>c.remove(),2400)}}
+
+const MASCOT=`<svg class="mascot" viewBox="0 0 300 300" role="img" aria-label="Robi, la mascota robot">
+<ellipse cx="150" cy="282" rx="80" ry="10" fill="rgba(0,0,0,.15)"/>
+<line x1="150" y1="40" x2="150" y2="70" stroke="#2f5bff" stroke-width="8"/><circle cx="150" cy="34" r="14" fill="#ffc83d"/>
+<rect x="80" y="66" width="140" height="104" rx="30" fill="#2f5bff"/><rect x="98" y="84" width="104" height="66" rx="20" fill="#0d1430"/>
+<rect x="116" y="102" width="22" height="28" rx="10" fill="#43d5ff"/><rect x="162" y="102" width="22" height="28" rx="10" fill="#43d5ff"/>
+<path d="M130 138 q20 12 40 0" stroke="#43d5ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+<rect x="96" y="178" width="108" height="76" rx="22" fill="#ff5d5d"/><circle cx="150" cy="214" r="16" fill="#ffc83d"/>
+<rect x="56" y="186" width="34" height="18" rx="9" fill="#2f5bff"/>
+<g class="arm"><rect x="208" y="150" width="18" height="44" rx="9" fill="#2f5bff"/><circle cx="217" cy="146" r="12" fill="#ffc83d"/></g>
+<circle cx="116" cy="262" r="16" fill="#16204a"/><circle cx="184" cy="262" r="16" fill="#16204a"/></svg>`;
+const ICON={
+book:'<path d="M6 8h14a6 6 0 0 1 6 6v24a5 5 0 0 0-5-5H6zM42 8H28a6 6 0 0 0-6 6v24a5 5 0 0 1 5-5h15z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>',
+bulb:'<path d="M24 6a12 12 0 0 0-7 22v5h14v-5A12 12 0 0 0 24 6zM18 38h12M20 43h8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>',
+radar:'<circle cx="24" cy="24" r="17" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="24" cy="24" r="8" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M24 24l12-12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>',
+steps:'<path d="M6 40h10v-9h10v-9h10v-9h8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>',
+path:'<path d="M8 40V24h16V10h16" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="5 4"/><path d="M40 4l2 5 5 .5-4 3.5 1 5-4-2.5-4 2.5 1-5-4-3.5 5-.5z" fill="#fff"/>',
+quiz:'<circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M19 19a5 5 0 1 1 7 4.5c-1.5.8-2 1.8-2 3.5M24 33v1" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>',
+led:'<rect x="5" y="12" width="38" height="24" rx="5" fill="none" stroke="#fff" stroke-width="3.5"/><g fill="#fff"><circle cx="16" cy="21" r="3"/><circle cx="32" cy="21" r="3"/><circle cx="20" cy="29" r="2"/><circle cx="24" cy="30" r="2"/><circle cx="28" cy="29" r="2"/></g>',
+sonar:'<path d="M10 24h6M22 14a14 14 0 0 1 0 20M28 9a21 21 0 0 1 0 30M34 4a28 28 0 0 1 0 40" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'};
+const icon=k=>`<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ===== Contenido por robot ===== */
+const R={
+codey:{name:'Codey Rocky',img:'codey-rocky.png',grades:'1º a 3º',
+ intro:'Un robot de dos piezas: Codey es la cabeza con pantalla y Rocky es el vehículo con orugas. Lo programamos con bloques en mBlock.',
+ slides:[
+  ['¿Qué es un robot?','Es una máquina que puede <b>sentir</b> con sensores, <b>pensar</b> con un programa y <b>actuar</b> moviéndose, encendiendo luces o haciendo sonidos.','ssa'],
+  ['Conoce a Codey Rocky','<b>Codey</b> es la cabeza: tiene una pantalla de luces y es el "cerebro". <b>Rocky</b> es el vehículo con orugas que lo lleva a todos lados. ¡Se pueden separar!','img'],
+  ['Botones y perilla','Codey tiene tres botones: <b>A</b>, <b>B</b> y <b>C</b>, y una perilla que gira. Tú decides qué pasa cuando los presionas.','btns'],
+  ['¿Cómo le hablamos?','Con <b>mBlock</b> juntamos bloques como piezas de rompecabezas. El robot los sigue <b>en orden</b>, de arriba hacia abajo.','blocks']],
+ q:['¿Qué hace un robot?',['Siente, piensa y actúa','Solo duerme','Solo habla por teléfono']],
+ facts:[
+  ['Palabra robot','La palabra "robot" viene del checo <i>robota</i>, que significa trabajo. La usó el escritor Karel Čapek en 1920.'],
+  ['128 luces','La pantalla de Codey tiene 128 luces LED: 16 de ancho y 8 de alto.'],
+  ['Equipo de dos','Codey y Rocky se separan. Codey solo puede usarse como un pequeño control.'],
+  ['Ojos invisibles','Rocky detecta obstáculos con luz infrarroja, una luz que nuestros ojos no pueden ver.'],
+  ['Oídos de robot','Codey tiene un sensor de sonido que mide qué tan fuerte es un ruido.'],
+  ['¡Agítalo!','Codey sabe si lo inclinas o lo sacudes gracias a su giroscopio.'],
+  ['Robots en Marte','Robots exploradores como Perseverance recorren Marte y mandan fotos a la Tierra.'],
+  ['Cazar bichos','A los errores de un programa se les llama "bugs" (bichos). Corregirlos se llama depurar.']],
+ sensors:[
+  ['Pantalla LED','Codey, en la cara','Muestra caritas, letras, números y animaciones con 128 luces.','<span class="blk lk">mostrar imagen 🙂 durante 1 segundo</span>'],
+  ['Control IR','Codey, a un costado','Recibe señales de un control remoto, como la tele de tu casa.','<span class="blk se">¿se presionó el botón ▲ del control?</span>'],
+  ['Sensor de color','Rocky, por debajo','Mira el piso y reconoce colores. Sirve para seguir caminos de colores.','<span class="blk se">¿el color detectado es rojo?</span>'],
+  ['Sensor de distancia','Rocky, al frente','Usa luz infrarroja para saber si hay un obstáculo enfrente.','<span class="blk se">¿se detecta un obstáculo adelante?</span>'],
+  ['Sensor de luz','Codey, arriba','Mide cuánta luz hay: ¿el salón está claro u oscuro?','<span class="blk se">intensidad de luz</span>'],
+  ['Sensor de sonido','Codey','Mide qué tan fuerte es un ruido, como un aplauso.','<span class="blk se">volumen del sonido</span>'],
+  ['Giroscopio','Codey, por dentro','Sabe si el robot se inclina, gira o lo sacudes.','<span class="blk ev">cuando Codey se sacude</span>']],
+ steps:[
+  ['Abre mBlock','En la computadora abre mBlock 5. En <b>Dispositivos</b> elige <b>Codey Rocky</b>.'],
+  ['Conecta el robot','Conecta Codey con el cable USB, enciéndelo y pulsa <b>Conectar</b>.'],
+  ['Elige un evento','De Eventos arrastra:<br><span class="blk ev">cuando se presione el botón A</span>'],
+  ['Muestra una carita','De Apariencia pega debajo:<br><span class="blk lk">mostrar imagen 🙂 durante 1 segundo</span>'],
+  ['Haz que avance','De Acción pega debajo:<br><span class="blk mo">avanzar a velocidad 50% durante 1 segundo</span>'],
+  ['¡Pruébalo!','Pulsa <b>Subir</b>, desconecta el cable y presiona el botón A de Codey.']],
+ quiz:[
+  ['Rocky debe detenerse antes de chocar con una caja.','Sensor de distancia'],
+  ['Rocky debe seguir un camino rojo pintado en el piso.','Sensor de color'],
+  ['Codey debe mostrar una carita feliz.','Pantalla LED'],
+  ['Quieres mover el robot desde lejos con un control.','Control IR'],
+  ['Codey debe encender una luz cuando se apaga el salón.','Sensor de luz'],
+  ['El robot debe bailar cuando aplaudes.','Sensor de sonido'],
+  ['Codey debe reír cuando lo agitas.','Giroscopio']],
+ levels:[
+  {n:5,s:[0,4,0],g:[0,1],w:[],max:6,tip:'Rocky mira hacia arriba. ¿Cuántas veces debe avanzar para llegar a la estrella?'},
+  {n:5,s:[0,4,0],g:[3,1],w:[[1,2],[2,2],[3,2],[1,3]],max:10,tip:'Sube primero, luego gira a la derecha.'},
+  {n:5,s:[0,4,1],g:[4,0],w:[[2,4],[2,3],[2,2],[2,1],[4,2]],max:12,tip:'Avanza un paso, gira hacia arriba, sube todo y luego ve a la derecha.'}],
+ loops:false, third:['led','Artista LED','Dibuja en la pantalla de Codey','led']},
+mbot2:{name:'mBot2',img:'mbot2.png',grades:'4º a 6º',
+ intro:'Un robot de ruedas con un cerebro llamado CyberPi, ojos ultrasónicos y sensores de color. Se programa en mBlock con bloques o con Python.',
+ slides:[
+  ['¿Qué es un robot?','Es una máquina que puede <b>sentir</b> con sensores, <b>pensar</b> con un programa y <b>actuar</b> con motores, luces y sonidos.','ssa'],
+  ['Conoce a mBot2','Tiene un chasis de metal, dos motores con ruedas, un <b>sensor ultrasónico</b> que parecen sus ojos y un sensor de color por debajo.','img'],
+  ['CyberPi, el cerebro','<b>CyberPi</b> es la computadora del robot: tiene pantalla a color, joystick, botones, micrófono, bocina, sensor de luz y giroscopio.','cyber'],
+  ['Bloques y Python','En mBlock usamos <b>eventos</b>, <b>ciclos</b> (repetir) y <b>condicionales</b> (si… entonces). Cuando estés listo, ¡el mismo programa se puede ver en Python!','blocks2']],
+ q:['¿Cuál es el "cerebro" de mBot2?',['CyberPi','La rueda izquierda','El chasis de metal']],
+ facts:[
+  ['Como murciélago','El sensor ultrasónico manda un sonido que no oímos y mide cuánto tarda el eco en regresar, igual que un murciélago.'],
+  ['Hasta 3 metros','El ultrasónico de mBot2 puede medir distancias desde unos pocos centímetros hasta unos 3 metros.'],
+  ['4 ojos abajo','El sensor RGB cuádruple tiene 4 sensores para seguir líneas y reconocer colores.'],
+  ['Ruedas que cuentan','Sus motores con encoder cuentan cuánto giran las ruedas, así el robot puede avanzar distancias exactas.'],
+  ['Wi-Fi','CyberPi puede conectarse a Wi-Fi y comunicarse con otros CyberPi.'],
+  ['Programa en Python','mBlock te deja programar mBot2 con bloques y también con Python, un lenguaje que usan programadores reales.'],
+  ['Robots en Marte','Robots exploradores como Perseverance recorren Marte y mandan fotos a la Tierra.'],
+  ['Cazar bichos','A los errores de un programa se les llama "bugs" (bichos). Corregirlos se llama depurar.']],
+ sensors:[
+  ['Sensor ultrasónico','Al frente (los "ojos")','Mide la distancia a un objeto usando ecos de sonido.','<span class="blk se">distancia del sensor ultrasónico (cm)</span>'],
+  ['Sensor RGB cuádruple','Por debajo','Cuatro sensores que reconocen colores y siguen líneas en el piso.','<span class="blk se">¿el sensor RGB detecta línea negra?</span>'],
+  ['Motores con encoder','En las ruedas','Mueven el robot y cuentan las vueltas para avanzar distancias exactas.','<span class="blk mo">avanzar 30 cm</span>'],
+  ['Pantalla de CyberPi','CyberPi','Pantalla a color para mostrar textos, números y dibujos.','<span class="blk lk">mostrar "¡Hola!"</span>'],
+  ['Joystick y botones','CyberPi','Controles para que tú le des órdenes al robot.','<span class="blk ev">cuando se presione el botón A</span>'],
+  ['Sensor de luz','CyberPi','Mide cuánta luz hay alrededor.','<span class="blk se">intensidad de luz</span>'],
+  ['Micrófono','CyberPi','Escucha y mide qué tan fuerte es un sonido.','<span class="blk se">volumen del micrófono</span>'],
+  ['Giroscopio','CyberPi, por dentro','Sabe si el robot se inclina, gira o se voltea.','<span class="blk se">ángulo de inclinación</span>']],
+ steps:[
+  ['Abre mBlock','Abre mBlock 5. En <b>Dispositivos</b> agrega <b>CyberPi</b>.'],
+  ['Agrega mBot2','Pulsa <b>Extensión</b> y agrega la extensión <b>mBot2</b> para tener los bloques de motores y sensores.'],
+  ['Conecta','Conecta CyberPi con el cable USB, enciende el robot y pulsa <b>Conectar</b>.'],
+  ['Evento de inicio','<span class="blk ev">cuando se presione el botón A</span>'],
+  ['Ciclo y condicional','<span class="blk co">por siempre</span><div class="inner"><span class="blk co">si distancia ultrasónico &lt; 10 cm entonces</span><div class="inner"><span class="blk mo">detener motores</span></div><span class="blk co">si no</span><div class="inner"><span class="blk mo">avanzar a 50 RPM</span></div></div>'],
+  ['¡Pruébalo!','Pulsa <b>Subir</b>, presiona A y pon tu mano frente a los "ojos" del robot. ¡Debe frenar!']],
+ quiz:[
+  ['mBot2 debe frenar antes de chocar con la pared.','Sensor ultrasónico'],
+  ['mBot2 debe seguir una línea negra en el piso.','Sensor RGB cuádruple'],
+  ['El robot debe avanzar exactamente 30 cm.','Motores con encoder'],
+  ['Quieres que el robot muestre el mensaje "¡Hola!".','Pantalla de CyberPi'],
+  ['El robot debe encender sus luces cuando oscurece.','Sensor de luz'],
+  ['El robot debe arrancar cuando aplaudes.','Micrófono'],
+  ['Quieres saber si el robot se volteó.','Giroscopio']],
+ levels:[
+  {n:6,s:[0,5,0],g:[0,0],w:[],max:1,tip:'¡Solo puedes usar 1 bloque! Usa "repetir" para avanzar varias veces.'},
+  {n:6,s:[0,5,0],g:[5,0],w:[[2,2],[3,3],[1,4],[4,2]],max:3,tip:'Con 3 bloques: repite avanzar, gira, y repite avanzar otra vez.'},
+  {n:6,s:[0,5,1],g:[5,1],w:[[3,5],[3,4],[3,3],[3,2],[1,2],[5,3]],max:5,tip:'Avanza 2, gira a la izquierda, sube 4, gira a la derecha y avanza 3.'}],
+ loops:true, third:['sonar','Freno ultrasónico','Condicionales: si distancia < …','sonar']}};
+
+const SECTIONS=[['basicos','Principios básicos','Qué es un robot y sus partes','book','#2f5bff',10],
+ ['sabias','¿Sabías que…?','Datos curiosos, voltea las tarjetas','bulb','#8a5cff',10],
+ ['sensores','Sensores','Descubre cómo siente el robot','radar','#13b6a2',15],
+ ['paso','Paso a paso','Tu primer programa en mBlock','steps','#ff9f1a',15]];
+const games=()=>[['camino','Lleva al robot','Programa el camino a la estrella','path','#ff5d5d'],
+ ['quiz','¿Qué sensor uso?','Elige el sensor correcto','quiz','#e0457b'],
+ [R[robot].third[0],R[robot].third[1],R[robot].third[2],R[robot].third[3],'#2f9e6a']];
+const K=k=>robot+'-'+k;
+
+/* ===== Pantallas ===== */
+function bar(){if(!cur){top.className='';top.innerHTML='';return}
+ top.className='on';top.innerHTML=`<div class="who">${avatar(cur,'s')}<span>${esc(cur.n)}<br><small>${esc(cur.g)}</small></span></div>
+ <span class="pill">★ ${me().pts} puntos</span><button class="ghost" id="evb">Eventos</button><button class="ghost" id="salir">Cambiar alumno</button>`;
+ $('#salir').onclick=()=>{cur=null;bar();grupo()};$('#evb').onclick=eventos}
+function inicio(){cur=null;bar();
+ app.innerHTML=`<section class="hero"><div class="logo">Aquí va el logo del área</div>${MASCOT}
+ <h1>RoboLatino Games</h1><p class="sub">Robótica Colegio Latino</p><button class="big" id="go">¡Entrar!</button>
+ ${evCard(EVENTOS[0])}</section>`;
+ $('#go').onclick=grupo;bindEv()}
+/* ===== Próximos eventos ===== */
+const EVENTOS=[{t:'Torneo de Robot Fútbol',nivel:'Nivel primaria',ini:'2027-01-11',fin:'2027-01-15',
+ desc:'Equipos de robots programados compiten en la cancha. ¡Prepara tu robot, practica tus jugadas y apoya a tu grupo!',
+ prep:['Practica en "Lleva al robot" para mover tu robot con precisión.','Repasa los sensores: ¿cuál te ayuda a encontrar la pelota?','Forma tu equipo y elige un nombre.','Prueba tu programa varias veces y corrige los bugs.']}];
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const fecha=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const rango=e=>{const a=fecha(e.ini),b=fecha(e.fin);return `Del ${DIA[a.getDay()]} ${a.getDate()} al ${DIA[b.getDay()]} ${b.getDate()} de ${MES[b.getMonth()]} de ${b.getFullYear()}`};
+const evCard=e=>`<div class="ev-card"><span class="tag">Próximo evento</span><h3>${esc(e.t)}</h3><div class="when">${esc(e.nivel)} · ${rango(e)}</div>
+ <div class="cd" data-cd="${e.ini}"></div><button class="btn alt" data-ev style="justify-self:start">Ver detalles del evento →</button></div>`;
+function tick(){document.querySelectorAll('[data-cd]').forEach(el=>{let ms=fecha(el.dataset.cd)-new Date();
+ if(ms<=0){el.innerHTML='<div style="grid-column:1/-1;font-size:24px">¡Ya comenzó el torneo!</div>';return}
+ const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
+ el.innerHTML=[[d,'días'],[h,'horas'],[m,'minutos'],[s,'segundos']].map(([v,l])=>`<div>${v}<small>${l}</small></div>`).join('')})}
+setInterval(tick,1000);
+function bindEv(){tick();app.querySelectorAll('[data-ev]').forEach(b=>b.onclick=eventos)}
+function eventos(){scrollTo(0,0);const e=EVENTOS[0],a=fecha(e.ini);
+ const dias=Array.from({length:5},(_,k)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+k));
+ app.innerHTML=`<div class="act"><button class="back" id="b">← Volver</button><h2>Próximos eventos</h2>
+ <div class="evrow"><div>${evCard(e)}</div><div><h3>Semana del torneo</h3><p class="note" style="margin-top:4px">Primera semana completa después de vacaciones (regreso a clases SEP: jueves 7 de enero).</p>
+ <div class="days">${dias.map(d=>`<div>${DIA[d.getDay()].slice(0,3)}<b>${d.getDate()}</b>${MES[d.getMonth()].slice(0,3)}</div>`).join('')}</div>
+ <p>${esc(e.desc)}</p><h3>¿Cómo prepararte?</h3><ul>${e.prep.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div></div>`;
+ $('#b').onclick=()=>cur?hub():inicio();app.querySelector('[data-ev]').remove();tick()}
+function grupo(){
+ app.innerHTML=`<div class="head"><h2>¿Cuál es tu grupo?</h2><button class="back" id="b">← Inicio</button></div>
+ <div class="grid">${GRUPOS.map(g=>`<button class="grp" style="background:${gcol(g)}" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+ <p class="note">Alumnos de ejemplo: se reemplazarán por la lista real del colegio.</p>`;
+ $('#b').onclick=inicio;app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>perfil(b.dataset.g))}
+function perfil(g){
+ app.innerHTML=`<div class="head"><h2>Grupo ${esc(g)}: ¿quién eres?</h2><button class="back" id="b">← Grupos</button></div>
+ <div class="grid">${ALUMNOS.filter(a=>a.g===g).map(a=>`<button class="tile" data-id="${a.id}">${avatar(a)}${esc(a.n)}<br><small style="color:var(--mut)">★ ${rec(a).pts}</small></button>`).join('')}</div>`;
+ $('#b').onclick=grupo;
+ app.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{cur=ALUMNOS.find(a=>a.id===b.dataset.id);robot=parseInt(cur.g)<=3?'codey':'mbot2';bar();hub()})}
+function hub(){scrollTo(0,0);const r=R[robot],gr=parseInt(cur.g);
+ const card=([id,t,d,ic,c,p])=>`<button class="sec" style="background:${c}" data-a="${id}">${done(K(id))||(id==='camino'&&done(K('camino2')))?'<span class="ok">✓ hecho</span>':''}${icon(ic)}<b>${t}</b><span>${d}${p?` · ${p} pts`:''}</span></button>`;
+ const mates=ALUMNOS.filter(a=>a.g===cur.g).sort((a,b)=>rec(b).pts-rec(a).pts);
+ const d=me().done, B=[['Explorador',d[K('basicos')]&&d[K('sabias')]],['Experto en sensores',d[K('sensores')]&&d[K('quiz')]],['Programador',d[K('camino2')]],['Ingeniero',d[K(r.third[0])]&&d[K('paso')]]];
+ app.innerHTML=`<div class="head"><h2>Isla de ${gr}º grado</h2>
+ <div class="tabs">${Object.keys(R).map(k=>`<button class="tab" data-r="${k}" aria-pressed="${k===robot}">${R[k].name}</button>`).join('')}</div></div>
+ <section class="robot"><img src="${r.img}" alt="Robot ${r.name}"><div><h3>${r.name}</h3><p>${r.intro}</p><p><b>Recomendado para ${r.grades} grado.</b></p>
+ <div class="badges">${B.map(([n,on])=>`<span class="badge ${on?'on':''}">${on?'★ ':''}${n}</span>`).join('')}</div></div></section>
+ <div style="display:grid;place-items:center;margin-bottom:10px">${evCard(EVENTOS[0])}</div>
+ <p class="label">Aprende</p><div class="grid">${SECTIONS.map(card).join('')}</div>
+ <p class="label">Juega y gana puntos</p><div class="grid">${games().map(card).join('')}</div>
+ <div class="rank"><h3>Ranking del grupo ${esc(cur.g)}</h3><ol>${mates.map(a=>`<li class="${a===cur?'me':''}">${esc(a.n)}: ★ ${rec(a).pts}</li>`).join('')}</ol></div>`;
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{robot=b.dataset.r;hub()});
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>ACT[b.dataset.a]());bindEv()}
+const shell=(t,h)=>{scrollTo(0,0);app.innerHTML=`<div class="act"><button class="back" id="b">← Volver a la isla</button><h2>${t}</h2>${h}</div>`;$('#b').onclick=hub};
+
+/* ===== Actividades ===== */
+const VIS={ssa:`<div style="display:grid;gap:10px">${[['Sentir','sensores','#13b6a2'],['Pensar','programa','#8a5cff'],['Actuar','motores y luces','#ff5d5d']].map(([a,b,c])=>`<div style="background:${c};color:#fff;border-radius:18px;padding:14px 18px;font:800 26px 'Baloo 2'">${a} <small style="font:700 16px Nunito">con ${b}</small></div>`).join('')}</div>`,
+ btns:`<div style="display:flex;gap:14px;justify-content:center">${['A','B','C'].map(x=>`<span style="width:80px;height:80px;border-radius:50%;background:#2f5bff;color:#fff;display:grid;place-items:center;font:800 36px 'Baloo 2';box-shadow:0 6px 0 #1d3cc0">${x}</span>`).join('')}</div>`,
+ blocks:`<div><span class="blk ev">cuando se presione el botón A</span><br><span class="blk lk">mostrar imagen 🙂</span><br><span class="blk mo">avanzar durante 1 segundo</span><br><span class="blk lk">tocar sonido "hola"</span></div>`,
+ cyber:`<div style="background:#22283f;border-radius:22px;padding:18px;color:#fff;text-align:center"><div style="background:#000;border-radius:10px;padding:26px 10px;font:800 26px 'Baloo 2';color:#43d5ff">Hello mBot2</div><p style="font-size:15px;margin:10px 0 0">Pantalla · joystick · botones · micrófono · luz · giroscopio</p></div>`,
+ blocks2:`<div><span class="blk ev">cuando se presione el botón A</span><br><span class="blk co">repetir 4 veces</span><div class="inner"><span class="blk mo">avanzar 20 cm</span><br><span class="blk mo">girar a la derecha 90°</span></div><pre style="background:#0d1430;color:#cfe0ff;border-radius:12px;padding:10px;font-size:14px;margin-top:10px">for i in range(4):
+    mbot2.straight(20)
+    mbot2.turn(90)</pre></div>`};
+const ACT={
+basicos(){const r=R[robot];let i=0;const S=r.slides,N=S.length+1;
+ const draw=()=>{const last=i===S.length;
+  shell('Principios básicos',`<div class="slide">${last?`<div>${MASCOT}</div><div><h3>Pregunta rápida</h3><p>${r.q[0]}</p><div class="opts">${shuffle(r.q[1]).map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`
+  :`<div><h3>${S[i][0]}</h3><p>${S[i][1]}</p></div><div>${S[i][2]==='img'?`<img src="${r.img}" alt="${r.name}" style="background:#fff;border-radius:18px">`:VIS[S[i][2]]}</div>`}</div>
+  <div class="nav"><button class="btn alt" id="pv" ${i?'':'disabled'}>← Atrás</button><div class="dots">${Array.from({length:N},(_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="btn" id="nx" ${last?'disabled':''}>Siguiente →</button></div>`);
+  $('#pv').onclick=()=>{i--;draw()};$('#nx').onclick=()=>{i++;draw()};
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(b.dataset.o===r.q[1][0]){b.classList.add('good');award(K('basicos'),10)}else{b.classList.add('bad');toast('Casi… ¡intenta otra vez!')}})};
+ draw()},
+sabias(){const r=R[robot],seen=new Set();
+ shell('¿Sabías que…?',`<p>Toca cada tarjeta para descubrir el dato. ¡Voltea todas para ganar puntos!</p><div class="grid">${r.facts.map((f,k)=>`<button class="flip" data-k="${k}"><div class="in"><div class="f">${f[0]}</div><div class="b">${f[1]}</div></div></button>`).join('')}</div>`);
+ app.querySelectorAll('.flip').forEach(b=>b.onclick=()=>{b.classList.toggle('on');seen.add(b.dataset.k);if(seen.size===r.facts.length)award(K('sabias'),10)})},
+sensores(){const r=R[robot],seen=new Set();let sel=0;
+ shell('Sensores de '+r.name,`<div class="sens"><div><img src="${r.img}" alt="${r.name} y sus sensores"><div class="chips" id="ch"></div></div><div class="info" id="inf"></div></div>`);
+ const draw=()=>{seen.add(sel);const s=r.sensors[sel];
+  $('#ch').innerHTML=r.sensors.map((x,k)=>`<button class="chip ${seen.has(k)?'seen':''}" aria-pressed="${k===sel}" data-k="${k}">${x[0]}</button>`).join('');
+  $('#inf').innerHTML=`<h3>${s[0]}</h3><p class="where">Dónde está: ${s[1]}</p><p>${s[2]}</p><p style="margin-bottom:4px"><b>Ejemplo de bloque en mBlock:</b></p>${s[3]}<p class="note">Revisados: ${seen.size} de ${r.sensors.length}. Los nombres de los bloques pueden variar un poco según la versión de mBlock.</p>`;
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;draw()});
+  if(seen.size===r.sensors.length)award(K('sensores'),15)};
+ draw()},
+paso(){const r=R[robot];
+ shell('Paso a paso: mi primer programa',`<p>Sigue cada paso con tu robot y márcalo cuando lo termines.</p><div class="steps">${r.steps.map((s,k)=>`<div class="step" data-k="${k}"><div><h3>${s[0]}</h3><p>${s[1]}</p><button class="btn alt" style="margin-top:6px">Listo ✓</button></div></div>`).join('')}</div>`);
+ app.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{b.closest('.step').classList.add('done');b.textContent='¡Hecho!';
+  if(app.querySelectorAll('.step.done').length===r.steps.length)award(K('paso'),15)})},
+quiz(){const r=R[robot],names=r.sensors.map(s=>s[0]);let i=0,ok=0,tried=false;const Q=shuffle(r.quiz);
+ const draw=()=>{if(i===Q.length){shell('¿Qué sensor uso?',`<div class="slide"><div>${MASCOT}</div><div><h3>¡Terminaste!</h3><p>Acertaste <b>${ok} de ${Q.length}</b> al primer intento.</p><button class="btn" id="again">Jugar otra vez</button></div></div>`);
+   award(K('quiz'),ok*5);$('#again').onclick=()=>ACT.quiz();return}
+  const [q,a]=Q[i];const opts=shuffle([a,...shuffle(names.filter(n=>n!==a)).slice(0,2)]);tried=false;
+  shell('¿Qué sensor uso?',`<p class="note">Pregunta ${i+1} de ${Q.length}</p><h3>${q}</h3><div class="opts">${opts.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><p class="msg" id="m"></p>`);
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=async()=>{if(b.dataset.o===a){b.classList.add('good');if(!tried)ok++;$('#m').textContent='¡Correcto!';await sleep(800);i++;draw()}else{tried=true;b.classList.add('bad');$('#m').textContent='Ese no… piensa qué necesita "sentir" el robot.'}})};
+ draw()},
+camino(){let li=0;
+ const BOT=`<svg viewBox="0 0 40 40" width="80%"><rect x="6" y="8" width="28" height="26" rx="7" fill="#2f5bff"/><rect x="11" y="13" width="18" height="10" rx="4" fill="#0d1430"/><circle cx="16" cy="18" r="2.5" fill="#43d5ff"/><circle cx="24" cy="18" r="2.5" fill="#43d5ff"/><path d="M20 1l6 7h-12z" fill="#ffc83d"/></svg>`;
+ const STAR=`<svg viewBox="0 0 40 40" width="75%"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffc83d" stroke="#e09a00" stroke-width="2"/></svg>`;
+ const load=()=>{const r=R[robot],L=r.levels[li],n=L.n,W=new Set(L.w.map(p=>p+''));let prog=[],running=false,x,y,dir,rot;
+  shell(`Lleva al robot · Nivel ${li+1} de ${r.levels.length}`,`<p>${L.tip}</p><div class="game"><div class="board" id="bd" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,k)=>`<div class="${W.has([k%n,k/n|0]+'')?'wall':'cell'}"></div>`).join('')}
+  <div class="goal" style="left:${L.g[0]*100/n}%;top:${L.g[1]*100/n}%;width:${100/n}%;height:${100/n}%">${STAR}</div><div class="bot" id="bot" style="width:${100/n}%;height:${100/n}%">${BOT}</div></div>
+  <div><h3>Bloques</h3><div class="chips"><button class="blk mo" data-c="F">↑ Avanzar</button><button class="blk mo" data-c="L">↶ Girar izquierda</button><button class="blk mo" data-c="R">↷ Girar derecha</button>${r.loops?'<button class="blk co" id="rep">Repetir el último ×</button>':''}</div>
+  <p class="note">Tu programa (máximo ${L.max} bloque${L.max>1?'s':''}). Toca un bloque para quitarlo.</p><div class="prog" id="pg"></div>
+  <div class="chips"><button class="btn" id="run">▶ Ejecutar</button><button class="btn alt" id="clr">Borrar todo</button></div><p class="msg" id="m"></p><div id="nxt"></div></div></div>`);
+  const bot=$('#bot'),m=$('#m');
+  const place=()=>{bot.style.left=x*100/n+'%';bot.style.top=y*100/n+'%';bot.style.transform=`rotate(${rot}deg)`};
+  const reset=()=>{[x,y,dir]=L.s;rot=dir*90;place()};
+  const lbl={F:'↑ Avanzar',L:'↶ Girar izquierda',R:'↷ Girar derecha'};
+  const drawP=()=>{$('#pg').innerHTML=prog.map((c,k)=>c.r>1?`<span class="blk co" data-k="${k}">repetir ${c.r} veces: ${lbl[c.t]}</span>`:`<span class="blk mo" data-k="${k}">${lbl[c.t]}</span>`).join('')||'<span class="note">Arrastra… mejor dicho, toca los bloques de arriba para agregarlos.</span>';
+   app.querySelectorAll('#pg [data-k]').forEach(b=>b.onclick=()=>{if(!running){prog.splice(+b.dataset.k,1);drawP()}})};
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(running)return;if(prog.length>=L.max){m.textContent='¡Ya usaste todos los bloques!'+(r.loops?' Prueba con "repetir".':'');return}prog.push({t:b.dataset.c,r:1});drawP()});
+  if(r.loops)$('#rep').onclick=()=>{if(running||!prog.length)return;const c=prog[prog.length-1];c.r=c.r>=5?1:c.r+1;drawP()};
+  $('#clr').onclick=()=>{if(!running){prog=[];drawP();reset();m.textContent=''}};
+  $('#run').onclick=async()=>{if(running||!prog.length)return;running=true;reset();m.textContent='';await sleep(300);
+   const chips=app.querySelectorAll('#pg [data-k]');
+   for(let k=0;k<prog.length;k++){chips.forEach(c=>c.classList.remove('now'));chips[k].classList.add('now');
+    for(let t=0;t<prog[k].r;t++){const c=prog[k].t;
+     if(c==='F'){const D=[[0,-1],[1,0],[0,1],[-1,0]][dir],nx=x+D[0],ny=y+D[1];
+      if(nx<0||ny<0||nx>=n||ny>=n||W.has([nx,ny]+'')){bot.classList.remove('bump');void bot.offsetWidth;bot.classList.add('bump');m.textContent='¡Ups! El robot chocó. Busca el error (el "bug") y corrígelo.';running=false;return}
+      x=nx;y=ny}else if(c==='L'){dir=(dir+3)%4;rot-=90}else{dir=(dir+1)%4;rot+=90}
+     place();await sleep(480)}}
+   running=false;
+   if(x===L.g[0]&&y===L.g[1]){m.textContent='¡Llegaste a la estrella!';award(K('camino'+li),10);
+    $('#nxt').innerHTML=li<r.levels.length-1?'<button class="btn" id="go2">Siguiente nivel →</button>':'<p><b>¡Completaste todos los niveles!</b></p>';
+    if(li<r.levels.length-1)$('#go2').onclick=()=>{li++;load()}}
+   else m.textContent='Casi… el robot no llegó a la estrella. ¡Ajusta tu programa!'};
+  reset();drawP()};
+ load()},
+led(){const P={'Ojos felices':['................','...##......##...','..#..#....#..#..','................','................','....#......#....','.....######.....','................'],
+  'Flecha':['................','..........#.....','...........#....','..###########...','...........#....','..........#.....','................','................']};
+ let cur2='Ojos felices',grid=Array(128).fill(0);
+ const draw=()=>{const free=cur2==='Libre',T=free?null:P[cur2].join('');
+  shell('Artista LED',`<p>${free?'Dibuja lo que quieras en la pantalla de Codey.':'Copia el dibujo en la pantalla de Codey tocando las luces.'}</p>
+  <div class="tabs">${[...Object.keys(P),'Libre'].map(k=>`<button class="tab" data-p="${k}" aria-pressed="${k===cur2}">${k}</button>`).join('')}</div>
+  <div class="game">${free?'':`<div><p class="label" style="margin-top:0">Modelo</p><div class="led small">${[...T].map(c=>`<button class="${c==='#'?'on':''}" tabindex="-1"></button>`).join('')}</div></div>`}
+  <div style="${free?'grid-column:1/-1':''}"><p class="label" style="margin-top:0">Pantalla de Codey</p><div class="led" id="lg">${grid.map((v,k)=>`<button class="${v?'on':''}" data-k="${k}" aria-label="luz ${k+1}"></button>`).join('')}</div>
+  <div class="chips" style="margin-top:12px">${free?'<button class="btn" id="ok">Guardar mi diseño</button>':'<button class="btn" id="ok">Revisar</button>'}<button class="btn alt" id="cl">Borrar</button></div><p class="msg" id="m"></p></div></div>`);
+  $('#lg').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;grid[+b.dataset.k]^=1;b.classList.toggle('on')};
+  $('#cl').onclick=()=>{grid.fill(0);draw()};
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{cur2=b.dataset.p;grid.fill(0);draw()});
+  $('#ok').onclick=()=>{if(free){if(grid.some(v=>v)){$('#m').textContent='¡Qué buen diseño!';award(K('led-libre'),5)}else $('#m').textContent='Primero enciende algunas luces.';return}
+   const bad=grid.reduce((s,v,k)=>s+(v!==(T[k]==='#'?1:0)),0);
+   if(!bad){$('#m').textContent='¡Idéntico! Eres un artista LED.';award(K('led'+cur2),15);me().done[K('led')]=1;save()}
+   else $('#m').textContent=`Te faltan ${bad} luces por corregir. ¡Tú puedes!`}};
+ draw()},
+sonar(){const RN=[['Estaciónate cerca de la pared: entre 5 y 10 cm.',5,10],['Frena lejos de la pared: entre 30 y 40 cm.',30,40],['Frena justo a unos 20 cm: entre 18 y 22 cm.',18,22]];let ri=0;
+ const CAR=`<svg viewBox="0 0 90 60" width="90"><rect x="6" y="14" width="66" height="28" rx="6" fill="#2f8fe0"/><rect x="12" y="4" width="44" height="14" rx="4" fill="#c9d3e6"/><circle cx="76" cy="22" r="7" fill="#1b2a4a" stroke="#43a0ff" stroke-width="3"/><circle cx="76" cy="36" r="7" fill="#1b2a4a" stroke="#43a0ff" stroke-width="3"/><circle cx="22" cy="46" r="11" fill="#16204a"/><circle cx="56" cy="46" r="11" fill="#16204a"/></svg>`;
+ const draw=()=>{const [t,lo,hi]=RN[ri];
+  shell(`Freno ultrasónico · Reto ${ri+1} de 3`,`<p><b>Misión:</b> ${t}</p>
+  <div class="info"><span class="blk co">por siempre</span><div class="inner"><span class="blk co">si distancia ultrasónico &lt; <b id="v">50</b> cm entonces</span><div class="inner"><span class="blk mo">detener motores</span></div><span class="blk co">si no</span><div class="inner"><span class="blk mo">avanzar</span></div></div>
+  <label for="sl" style="display:block;margin-top:10px;font-weight:800">Elige el número del condicional</label><input type="range" id="sl" min="0" max="80" value="50"></div>
+  <div class="track" id="tr"><div class="wallr"></div><div class="car" id="car" style="left:0">${CAR}</div></div><div class="ruler"><span>100 cm</span><span>50 cm</span><span>0 cm (pared)</span></div>
+  <div class="chips" style="margin-top:12px"><button class="btn" id="go3">▶ Probar</button></div><p class="msg" id="m"></p><div id="nxt"></div>`);
+  const sl=$('#sl'),car=$('#car'),tr=$('#tr');sl.oninput=()=>$('#v').textContent=sl.value;
+  const pos=d=>car.style.left=((100-d)/100*(tr.clientWidth-22-90))+'px';pos(100);
+  $('#go3').onclick=()=>{const th=+sl.value;let d=100;$('#m').textContent='';$('#go3').disabled=true;
+   const stopAt=Math.max(th,0);
+   const step=()=>{d-=1;pos(Math.max(d,0));$('#m').textContent=`Distancia medida: ${Math.max(d,0)} cm`;
+    if(d<=0&&stopAt<1||d<stopAt||d<=0){
+     $('#go3').disabled=false;const fin=Math.max(d,0);
+     if(fin<3){car.classList.add('bot','bump');$('#m').textContent='¡Pum! El robot chocó con la pared. Usa un número más grande.';setTimeout(()=>car.classList.remove('bump'),500);return}
+     if(fin>=lo&&fin<=hi){$('#m').textContent=`¡Perfecto! Frenó a ${fin} cm.`;award(K('sonar'+ri),10);if(ri===2){me().done[K('sonar')]=1;save()}
+      $('#nxt').innerHTML=ri<2?'<button class="btn" id="n3">Siguiente reto →</button>':'<p><b>¡Dominas los condicionales!</b></p>';if(ri<2)$('#n3').onclick=()=>{ri++;draw()}}
+     else $('#m').textContent=`Frenó a ${fin} cm. La misión pide entre ${lo} y ${hi} cm. ¡Ajusta el número!`;return}
+    setTimeout(step,matchMedia('(prefers-reduced-motion: reduce)').matches?0:25)};
+   step()}};
+ draw()}};
+
+inicio();
+}
+</script>
+</body>
+</html>
